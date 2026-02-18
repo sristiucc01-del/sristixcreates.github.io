@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sristi — Video Editor</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --black: #080808;
+  --white: #f5f0e8;
+  --gold: #c9a84c;
+  --gold-light: #e8c97a;
+  --text-dim: #8a7f72;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--black);
+  color: var(--white);
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 300;
+  overflow-x: hidden;
+}
+
+/* ── CURSOR ── */
+#cursor {
+  width: 10px; height: 10px;
+  background: var(--gold);
+  border-radius: 50%;
+  position: fixed;
+  top: 0; left: 0;
+  pointer-events: none;
+  z-index: 9999;
+  transform: translate(-50%, -50%);
+}
+#cursor-ring {
+  width: 34px; height: 34px;
+  border: 1px solid var(--gold);
+  border-radius: 50%;
+  position: fixed;
+  top: 0; left: 0;
+  pointer-events: none;
+  z-index: 9998;
+  transform: translate(-50%, -50%);
+  opacity: 0.5;
+  transition: width 0.2s, height 0.2s, opacity 0.2s;
+}
+
+/* ── NAV ── */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 28px 60px;
+  z-index: 100;
+  background: linear-gradient(to bottom, rgba(8,8,8,0.97), transparent);
+}
+.logo {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.2rem;
+  letter-spacing: 0.2em;
+  color: var(--gold);
+  text-transform: uppercase;
+}
+.nav-links { display: flex; gap: 40px; list-style: none; }
+.nav-links a {
+  color: var(--text-dim);
+  text-decoration: none;
+  font-size: 0.78rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  transition: color 0.3s;
+}
+.nav-links a:hover { color: var(--gold); }
+
+/* ── HERO ── */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  padding: 140px 60px 100px;
+  position: relative;
+  overflow: hidden;
+}
+.hero-glow {
+  position: absolute;
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(201,168,76,0.07) 0%, transparent 70%);
+  top: 50%; left: 60%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.hero-content { position: relative; z-index: 1; max-width: 700px; }
+.hero-tag {
+  display: inline-block;
+  font-size: 0.7rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--gold);
+  border: 1px solid rgba(201,168,76,0.35);
+  padding: 6px 18px;
+  margin-bottom: 40px;
+  opacity: 0;
+  animation: fadeUp 0.9s ease 0.1s forwards;
+}
+.hero h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(3.5rem, 8vw, 7rem);
+  font-weight: 900;
+  line-height: 0.95;
+  margin-bottom: 30px;
+  opacity: 0;
+  animation: fadeUp 0.9s ease 0.3s forwards;
+}
+.hero h1 em { font-style: italic; color: var(--gold); font-weight: 400; }
+.hero-desc {
+  font-size: 1rem;
+  color: var(--text-dim);
+  line-height: 1.85;
+  max-width: 420px;
+  margin-bottom: 50px;
+  opacity: 0;
+  animation: fadeUp 0.9s ease 0.5s forwards;
+}
+.hero-cta {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  opacity: 0;
+  animation: fadeUp 0.9s ease 0.7s forwards;
+}
+.btn-primary {
+  background: var(--gold);
+  color: var(--black);
+  padding: 14px 36px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: all 0.3s;
+  display: inline-block;
+}
+.btn-primary:hover { background: var(--gold-light); transform: translateY(-2px); }
+.btn-ghost {
+  color: var(--text-dim);
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: color 0.3s;
+}
+.btn-ghost:hover { color: var(--white); }
+
+.hero-stats {
+  position: absolute;
+  right: 60px;
+  bottom: 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  opacity: 0;
+  animation: fadeUp 0.9s ease 0.9s forwards;
+}
+.stat { text-align: right; }
+.stat-num {
+  font-family: 'Playfair Display', serif;
+  font-size: 2.2rem;
+  color: var(--gold);
+  font-weight: 700;
+  display: block;
+  line-height: 1;
+}
+.stat-label {
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-top: 4px;
+  display: block;
+}
+
+/* ── MARQUEE ── */
+.marquee-wrap {
+  padding: 18px 0;
+  border-top: 1px solid rgba(201,168,76,0.12);
+  border-bottom: 1px solid rgba(201,168,76,0.12);
+  overflow: hidden;
+  background: rgba(201,168,76,0.025);
+}
+.marquee-inner {
+  display: flex;
+  width: max-content;
+  animation: marquee 22s linear infinite;
+}
+.marquee-item {
+  font-size: 0.68rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  padding: 0 40px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  white-space: nowrap;
+}
+.marquee-item .dot { color: var(--gold); font-size: 0.5rem; }
+
+/* ── ABOUT ── */
+.about {
+  padding: 130px 60px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px;
+  align-items: start;
+}
+.section-label {
+  font-size: 0.65rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--gold);
+  display: block;
+  margin-bottom: 20px;
+}
+.about-left h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2.2rem, 4vw, 3.2rem);
+  font-weight: 700;
+  line-height: 1.1;
+  margin-bottom: 28px;
+}
+.about-left p {
+  color: var(--text-dim);
+  line-height: 1.9;
+  font-size: 0.93rem;
+  margin-bottom: 18px;
+}
+.tools-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  margin-top: 36px;
+}
+.tool-card {
+  background: rgba(255,255,255,0.02);
+  border: 1px solid rgba(201,168,76,0.08);
+  padding: 22px 16px;
+  text-align: center;
+  transition: all 0.3s;
+}
+.tool-card:hover {
+  background: rgba(201,168,76,0.06);
+  border-color: rgba(201,168,76,0.3);
+}
+.tool-icon { font-size: 1.4rem; margin-bottom: 8px; }
+.tool-name { font-size: 0.72rem; letter-spacing: 0.08em; color: var(--text-dim); }
+
+.about-right { display: flex; flex-direction: column; }
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.detail-label {
+  font-size: 0.68rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.detail-value {
+  font-family: 'Playfair Display', serif;
+  font-size: 0.95rem;
+  color: var(--white);
+  text-align: right;
+}
+.detail-value.gold { color: var(--gold); }
+
+/* ── PACKAGES ── */
+.packages {
+  padding: 130px 60px;
+  background: rgba(255,255,255,0.01);
+}
+.packages-header {
+  text-align: center;
+  margin-bottom: 70px;
+}
+.packages-header h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2.5rem, 5vw, 4rem);
+  font-weight: 900;
+  margin-bottom: 14px;
+}
+.packages-header p { color: var(--text-dim); font-size: 0.93rem; }
+
+.packages-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+}
+.pkg {
+  background: rgba(255,255,255,0.02);
+  padding: 48px 36px;
+  border: 1px solid rgba(255,255,255,0.04);
+  position: relative;
+  transition: all 0.4s;
+}
+.pkg:hover { transform: translateY(-6px); background: rgba(255,255,255,0.04); }
+.pkg.featured {
+  background: rgba(201,168,76,0.05);
+  border-color: rgba(201,168,76,0.25);
+}
+.pkg-badge {
+  position: absolute;
+  top: -1px; right: 28px;
+  background: var(--gold);
+  color: var(--black);
+  font-size: 0.6rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  padding: 5px 14px;
+  font-weight: 500;
+}
+.pkg-tier {
+  font-size: 0.68rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 16px;
+}
+.pkg-price {
+  font-family: 'Playfair Display', serif;
+  font-size: 2.8rem;
+  font-weight: 700;
+  line-height: 1;
+  margin-bottom: 6px;
+}
+.pkg-price sub { font-size: 1rem; font-weight: 400; color: var(--text-dim); vertical-align: baseline; }
+.pkg-period { font-size: 0.8rem; color: var(--text-dim); margin-bottom: 20px; }
+.pkg-desc {
+  color: var(--text-dim);
+  font-size: 0.84rem;
+  line-height: 1.7;
+  padding-bottom: 24px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.pkg-features { list-style: none; margin-bottom: 36px; }
+.pkg-features li {
+  font-size: 0.84rem;
+  color: var(--text-dim);
+  padding: 9px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.pkg-features li::before { content: '✦'; color: var(--gold); font-size: 0.45rem; flex-shrink: 0; margin-top: 5px; }
+.pkg-btn {
+  display: block;
+  text-align: center;
+  padding: 13px;
+  font-size: 0.72rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  text-decoration: none;
+  border: 1px solid rgba(201,168,76,0.3);
+  color: var(--gold);
+  transition: all 0.3s;
+}
+.pkg-btn:hover, .pkg.featured .pkg-btn {
+  background: var(--gold);
+  color: var(--black);
+  border-color: var(--gold);
+}
+.pkg.featured .pkg-btn:hover { background: var(--gold-light); }
+
+/* ── EXPERIENCE ── */
+.experience { padding: 130px 60px; }
+.exp-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr;
+  gap: 90px;
+}
+.exp-left h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2.2rem, 4vw, 3.2rem);
+  font-weight: 900;
+  line-height: 1.1;
+  margin-bottom: 26px;
+}
+.exp-left p { color: var(--text-dim); line-height: 1.9; font-size: 0.93rem; }
+
+.timeline { position: relative; padding-left: 28px; }
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 8px; bottom: 0;
+  width: 1px;
+  background: linear-gradient(to bottom, var(--gold), rgba(201,168,76,0.05));
+}
+.t-item { position: relative; padding-bottom: 44px; }
+.t-item::before {
+  content: '';
+  position: absolute;
+  left: -32px; top: 6px;
+  width: 9px; height: 9px;
+  background: var(--gold);
+  border-radius: 50%;
+}
+.t-year {
+  font-size: 0.63rem;
+  letter-spacing: 0.25em;
+  color: var(--gold);
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.t-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.15rem;
+  margin-bottom: 8px;
+}
+.t-desc { color: var(--text-dim); font-size: 0.86rem; line-height: 1.75; }
+
+/* ── CONTACT ── */
+.contact {
+  padding: 150px 60px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.contact-glow {
+  position: absolute;
+  width: 700px; height: 400px;
+  background: radial-gradient(ellipse, rgba(201,168,76,0.06) 0%, transparent 70%);
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.contact h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(3rem, 8vw, 6.5rem);
+  font-weight: 900;
+  line-height: 1;
+  margin-bottom: 24px;
+  position: relative;
+}
+.contact h2 em { font-style: italic; color: var(--gold); font-weight: 400; }
+.contact p {
+  color: var(--text-dim);
+  font-size: 1rem;
+  margin-bottom: 44px;
+  position: relative;
+}
+.contact-email {
+  display: inline-block;
+  font-family: 'Playfair Display', serif;
+  font-size: 1.15rem;
+  color: var(--gold);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(201,168,76,0.35);
+  padding-bottom: 4px;
+  position: relative;
+  transition: border-color 0.3s;
+}
+.contact-email:hover { border-color: var(--gold); }
+
+/* ── FOOTER ── */
+footer {
+  padding: 28px 60px;
+  border-top: 1px solid rgba(255,255,255,0.04);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+footer p { font-size: 0.72rem; color: var(--text-dim); letter-spacing: 0.08em; }
+footer a { font-size: 0.72rem; color: var(--gold); text-decoration: none; letter-spacing: 0.08em; }
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(28px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+.reveal {
+  opacity: 0;
+  transform: translateY(36px);
+  transition: opacity 0.85s ease, transform 0.85s ease;
+}
+.reveal.visible { opacity: 1; transform: translateY(0); }
+.reveal-delay { transition-delay: 0.15s; }
+.reveal-delay2 { transition-delay: 0.3s; }
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">Sristi</div>
+  <ul class="nav-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#packages">Packages</a></li>
+    <li><a href="#experience">Experience</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-content">
+    <div class="hero-tag">✦ Available for Projects</div>
+    <h1>Raw Footage<br>to <em>Cinematic</em><br>Stories.</h1>
+    <p class="hero-desc">Video editor specializing in social media content for creators and YouTubers. Turning ordinary clips into scroll-stopping reels.</p>
+    <div class="hero-cta">
+      <a href="#packages" class="btn-primary">View Packages</a>
+      <a href="#contact" class="btn-ghost">Let's Work →</a>
+    </div>
+  </div>
+  <div class="hero-stats">
+    <div class="stat">
+      <span class="stat-num">15+</span>
+      <span class="stat-label">Projects Done</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num">100%</span>
+      <span class="stat-label">Satisfaction</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num">3+</span>
+      <span class="stat-label">Tools Mastered</span>
+    </div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-wrap">
+  <div class="marquee-inner">
+    <div class="marquee-item">Reels Editing <span class="dot">✦</span></div>
+    <div class="marquee-item">CapCut Expert <span class="dot">✦</span></div>
+    <div class="marquee-item">Alight Motion <span class="dot">✦</span></div>
+    <div class="marquee-item">Canva Design <span class="dot">✦</span></div>
+    <div class="marquee-item">YouTube Content <span class="dot">✦</span></div>
+    <div class="marquee-item">Motion Graphics <span class="dot">✦</span></div>
+    <div class="marquee-item">Sound Sync <span class="dot">✦</span></div>
+    <div class="marquee-item">Thumbnail Design <span class="dot">✦</span></div>
+    <!-- duplicate for seamless loop -->
+    <div class="marquee-item">Reels Editing <span class="dot">✦</span></div>
+    <div class="marquee-item">CapCut Expert <span class="dot">✦</span></div>
+    <div class="marquee-item">Alight Motion <span class="dot">✦</span></div>
+    <div class="marquee-item">Canva Design <span class="dot">✦</span></div>
+    <div class="marquee-item">YouTube Content <span class="dot">✦</span></div>
+    <div class="marquee-item">Motion Graphics <span class="dot">✦</span></div>
+    <div class="marquee-item">Sound Sync <span class="dot">✦</span></div>
+    <div class="marquee-item">Thumbnail Design <span class="dot">✦</span></div>
+  </div>
+</div>
+
+<!-- ABOUT -->
+<section class="about" id="about">
+  <div class="about-left reveal">
+    <span class="section-label">About Me</span>
+    <h2>Crafting Content<br>That <em style="font-family:'Playfair Display',serif;font-style:italic;color:var(--gold)">Converts.</em></h2>
+    <p>I'm Sristi — a 16-year-old video editor with a passion for turning raw footage into high-impact social media content. I work with creators and YouTubers to build powerful visual identities.</p>
+    <p>Currently in school, I've built real client experience while mastering the top tools in the editing world — blending discipline with creativity every single day.</p>
+    <div class="tools-grid">
+      <div class="tool-card"><div class="tool-icon">⚡</div><div class="tool-name">CapCut</div></div>
+      <div class="tool-card"><div class="tool-icon">🌊</div><div class="tool-name">Alight Motion</div></div>
+      <div class="tool-card"><div class="tool-icon">🎨</div><div class="tool-name">Canva</div></div>
+      <div class="tool-card"><div class="tool-icon">🎬</div><div class="tool-name">Reels</div></div>
+      <div class="tool-card"><div class="tool-icon">🎵</div><div class="tool-name">Sound Sync</div></div>
+      <div class="tool-card"><div class="tool-icon">✨</div><div class="tool-name">Motion FX</div></div>
+    </div>
+  </div>
+
+  <div class="about-right reveal reveal-delay">
+    <span class="section-label">Details</span>
+    <div class="detail-row">
+      <span class="detail-label">Name</span>
+      <span class="detail-value">Sristi</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label">Age</span>
+      <span class="detail-value">16 Years</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label">Education</span>
+      <span class="detail-value">10th–12th Standard</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label">Speciality</span>
+      <span class="detail-value">Social Media Editing</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label">Tools</span>
+      <span class="detail-value">CapCut · Alight Motion · Canva</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label">Clients</span>
+      <span class="detail-value">Creators & YouTubers</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label">Instagram</span>
+      <span class="detail-value">@sristixcreates</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label">Email</span>
+      <span class="detail-value">sristixcreates@gmail.com</span>
+    </div>
+    <div class="detail-row">
+      <span class="detail-label">Status</span>
+      <span class="detail-value gold">✦ Available</span>
+    </div>
+  </div>
+</section>
+
+<!-- PACKAGES -->
+<section class="packages" id="packages">
+  <div class="packages-header reveal">
+    <span class="section-label">Packages</span>
+    <h2>Invest in Your <em style="font-family:'Playfair Display',serif;font-style:italic">Growth.</em></h2>
+    <p>Transparent pricing. Premium results. No hidden fees.</p>
+  </div>
+
+  <div class="packages-grid">
+
+    <div class="pkg reveal">
+      <div class="pkg-tier">Basic</div>
+      <div class="pkg-price"><sub>₹</sub>999</div>
+      <div class="pkg-period">per reel</div>
+      <p class="pkg-desc">Perfect for creators starting out who need clean, engaging reels fast.</p>
+      <ul class="pkg-features">
+        <li>Up to 60-second reel</li>
+        <li>Clean cuts & transitions</li>
+        <li>Trending audio sync</li>
+        <li>Text overlays & captions</li>
+        <li>1 revision included</li>
+        <li>3-day delivery</li>
+      </ul>
+      <a href="mailto:sristixcreates@gmail.com" class="pkg-btn">Get Started</a>
+    </div>
+
+    <div class="pkg featured reveal reveal-delay">
+      <div class="pkg-badge">Most Popular</div>
+      <div class="pkg-tier">Standard</div>
+      <div class="pkg-price"><sub>₹</sub>2,499</div>
+      <div class="pkg-period">per month</div>
+      <p class="pkg-desc">For growing creators who need consistent, high-quality content every week.</p>
+      <ul class="pkg-features">
+        <li>8 reels per month</li>
+        <li>Advanced transitions & effects</li>
+        <li>Color grading</li>
+        <li>Animated captions & text</li>
+        <li>4 thumbnail designs/month</li>
+        <li>2 revisions per reel</li>
+        <li>Priority 2-day delivery</li>
+      </ul>
+      <a href="mailto:sristixcreates@gmail.com" class="pkg-btn">Get Started</a>
+    </div>
+
+    <div class="pkg reveal reveal-delay2">
+      <div class="pkg-tier">Premium</div>
+      <div class="pkg-price"><sub>₹</sub>4,999</div>
+      <div class="pkg-period">per month</div>
+      <p class="pkg-desc">Full content package for serious creators ready to scale their brand fast.</p>
+      <ul class="pkg-features">
+        <li>15 reels per month</li>
+        <li>Cinematic effects & transitions</li>
+        <li>Motion graphics</li>
+        <li>Animated captions</li>
+        <li>Unlimited thumbnails</li>
+        <li>2 YouTube edits/month</li>
+        <li>Content strategy call</li>
+        <li>Unlimited revisions</li>
+        <li>Same-day delivery</li>
+      </ul>
+      <a href="mailto:sristixcreates@gmail.com" class="pkg-btn">Get Started</a>
+    </div>
+
+  </div>
+</section>
+
+<!-- EXPERIENCE -->
+<section class="experience" id="experience">
+  <div class="exp-grid">
+    <div class="reveal">
+      <span class="section-label">Experience & Education</span>
+      <h2>The Journey<br>So <em style="font-family:'Playfair Display',serif;font-style:italic;color:var(--gold)">Far.</em></h2>
+      <p>At 16, I've already built a real foundation — actual clients, real deadlines, and results that speak for themselves. Every project made me sharper.</p>
+    </div>
+
+    <div class="timeline reveal reveal-delay">
+      <div class="t-item">
+        <div class="t-year">2023 — Present</div>
+        <div class="t-title">School Education (10th–12th)</div>
+        <div class="t-desc">Pursuing higher secondary education while building a freelance editing career in parallel. Discipline and creativity — both growing at the same time.</div>
+      </div>
+      <div class="t-item">
+        <div class="t-year">2024</div>
+        <div class="t-title">Mastered Editing Tools</div>
+        <div class="t-desc">Self-taught CapCut, Alight Motion, and Canva — mastering transitions, motion graphics, sound sync, and scroll-stopping content design.</div>
+      </div>
+      <div class="t-item">
+        <div class="t-year">2024 — Present</div>
+        <div class="t-title">Real Client Work</div>
+        <div class="t-desc">Delivered editing projects for real clients — building a portfolio from scratch and earning trust through quality work for creators and content brands.</div>
+      </div>
+      <div class="t-item">
+        <div class="t-year">2025</div>
+        <div class="t-title">Launched @sristixcreates</div>
+        <div class="t-desc">Created a dedicated Instagram presence to attract creator clients, showcase work, and build authority in the video editing space with a premium brand identity.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section class="contact" id="contact">
+  <div class="contact-glow"></div>
+  <span class="section-label reveal" style="display:block;margin-bottom:16px">Let's Create</span>
+  <h2 class="reveal">Ready to Go<br><em>Viral?</em></h2>
+  <p class="reveal">Drop a message and let's build something unforgettable together.</p>
+  <a href="mailto:sristixcreates@gmail.com" class="contact-email reveal">sristixcreates@gmail.com</a>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p>© 2025 Sristi — All Rights Reserved</p>
+  <a href="https://instagram.com/sristixcreates" target="_blank">@sristixcreates</a>
+</footer>
+
+<script>
+// ── CURSOR ──
+const cursor = document.getElementById('cursor');
+const ring   = document.getElementById('cursor-ring');
+let mx = window.innerWidth / 2;
+let my = window.innerHeight / 2;
+let rx = mx, ry = my;
+
+document.addEventListener('mousemove', e => {
+  mx = e.clientX;
+  my = e.clientY;
+  cursor.style.left = mx + 'px';
+  cursor.style.top  = my + 'px';
+});
+
+(function animateRing() {
+  rx += (mx - rx) * 0.13;
+  ry += (my - ry) * 0.13;
+  ring.style.left = rx + 'px';
+  ring.style.top  = ry + 'px';
+  requestAnimationFrame(animateRing);
+})();
+
+// ── SCROLL REVEAL ──
+const reveals = document.querySelectorAll('.reveal');
+const io = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.1 });
+
+reveals.forEach(el => io.observe(el));
+</script>
+</body>
+</html>
